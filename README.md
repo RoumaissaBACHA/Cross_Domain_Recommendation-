@@ -1,97 +1,43 @@
-# Des livres aux films : recommandation inter-domaines en démarrage à froid
+# RS-CDR — Recommandation inter-domaines en démarrage à froid
 
-Projet de Master en intelligence artificielle consacré à la recommandation de films à partir des préférences de lecture, sans historique de films disponible pour le nouvel utilisateur.
+**BACHA Roumaissa, ELIDRISSY Nouhaila et QASSIMI Sara**  
+Master IA2I — FST, Université Cadi Ayyad, Maroc
 
-Le projet comprend un notebook expérimental et une application web interactive permettant de comparer les recommandations produites par plusieurs modèles.
+Notre projet vise à recommander des films et des séries à un utilisateur à partir de ses préférences de lecture, sans utiliser son historique de films. Il compare CMF et EMCDR sur Amazon Reviews 2023, ainsi que les méthodes de référence Popularité et kNN inter-domaines.
 
-## 1. Objectif et méthodologie
-
-Le domaine source est **Books** et le domaine cible est **Movies_and_TV**, issus du jeu de données [Amazon Reviews 2023](https://amazon-reviews-2023.github.io/).
-
-Le prétraitement consiste à supprimer les doublons, conserver les notes supérieures ou égales à 4, identifier les utilisateurs communs aux deux domaines et appliquer un filtrage 5-core itératif. Les utilisateurs sont répartis en trois ensembles disjoints : entraînement (70 %), validation (10 %) et test (20 %).
-
-Pour un utilisateur en démarrage à froid, seuls ses livres sont utilisés pour établir son profil. Ses films appréciés sont réservés à l'évaluation.
-
-| Données après prétraitement | Nombre |
-| :--- | ---: |
-| Utilisateurs communs | 46 885 |
-| Livres | 57 312 |
-| Films et séries | 45 826 |
-| Interactions positives Books | 620 257 |
-| Interactions positives Movies_and_TV | 738 888 |
-| Utilisateurs d'entraînement | 32 819 |
-| Utilisateurs de validation | 4 688 |
-| Utilisateurs de test | 9 378 |
-| Films classables (catalogue d'entraînement) | 45 794 |
-
-### Méthodes comparées
-
-- **Popularité** : classe les films selon leur nombre d'interactions positives dans le train.
-- **kNN inter-domaines** : exploite les co-occurrences entre les livres et les films appréciés par les mêmes utilisateurs. Une correction des associations et de l'effet de popularité est étudiée.
-- **CMF (Collective Matrix Factorization)** : apprend un espace latent commun aux livres et aux films.
-- **EMCDR (Embedding and Mapping for Cross-Domain Recommendation)** : apprend deux espaces latents distincts, puis une fonction de transfert du profil livres vers le profil films. Les variantes linéaire, MLP et MLP avec affinage BPR sont comparées dans le notebook.
-
-Le classement est évalué sur l'intégralité du catalogue de films classables (full ranking), avec **Recall@10/20**, **NDCG@10/20** et **HR@10/20**. Les hyperparamètres sont sélectionnés d'après le NDCG@20 sur la validation.
-
-## 2. Organisation du projet
+## 1. Contenu du dépôt
 
 ```text
-projet_cdr/
+├── .gitignore
 ├── README.md
-├── cdr.ipynb                   # Prétraitement, entraînement et validation
-├── plateforme.zip              # Code de la démonstration web
-├── rapportRS.pdf               # Article scientifique
-└── cdr_data/                   # Données et artefacts générés par le notebook
-    ├── raw/                    # Fichiers Amazon téléchargés
-    └── amazon_maxNone_k5_t4.0_s42/
-        ├── R_books.npz
-        ├── R_movies.npz
-        ├── users.npy
-        ├── books.npy
-        ├── movies.npy
-        ├── split.npz
-        ├── log.json
-        ├── titres.json         # Généré au lancement, si absent
-        └── resultats/
-            ├── cmf_best.pt
-            ├── emcdr_best.pt
-            ├── baselines.csv
-            ├── knn_grille_val.csv
-            ├── cmf_grille_val.csv
-            ├── cmf_foldin_val.csv
-            ├── emcdr_pretrain_val.csv
-            ├── emcdr_mapping_val.csv
-            └── autres sorties (statistiques, scores, figures)
+├── entrainement_CDR.ipynb         # Données, prétraitement, entraînement, validation et MSE
+├── evaluation_metriques_CDR.ipynb # Évaluation finale des modèles sans réentraînement
+└── plateforme.zip                # Application web et script de lancement Colab
 ```
 
-Le dossier `cdr_data/` est généré localement ou sur Colab ; il n'est pas nécessaire de le versionner dans GitHub.
+**Les dossiers de données, les checkpoints et les archives de sauvegarde ne sont pas inclus dans GitHub.** Ils sont générés automatiquement lors de l'exécution du notebook d'entraînement. Ce choix permet de garder le dépôt léger et de ne pas diffuser les historiques individuels.
 
-L'archive `plateforme.zip` contient :
+Pour reproduire le projet depuis zéro, suivre les étapes ci-dessous dans l'ordre.
 
-```text
-backend/
-└── app.py                      # API FastAPI et chargement des modèles
-frontend/
-└── index.html                  # Interface web
-titres.py                       # Récupération des titres et images
-LANCER_DANS_COLAB.py            # Cellule de lancement Colab
-```
+## 2. Prérequis
 
-## 3. Prérequis
+- Ouvrir [Google Colab](https://colab.research.google.com/) avec un compte Google.
+- Télécharger le dépôt avec **Code → Download ZIP** sur GitHub, puis décompresser cette archive sur son ordinateur.
+- Choisir un environnement GPU dans **Exécution → Modifier le type d'exécution** (Tesla T4 si disponible).
+- Disposer d'une connexion Internet et de suffisamment de mémoire et d'espace temporaire Colab. Le téléchargement des deux fichiers de notes et les recherches d'hyperparamètres peuvent prendre du temps.
 
-- Un compte [Google Colab](https://colab.research.google.com/).
-- Une connexion Internet pour récupérer les données Amazon et les métadonnées.
-- Pour l'entraînement, un runtime GPU est recommandé (T4 si disponible).
-- Pour la démonstration, les modèles exportés sont chargés sur CPU ; il n'est pas nécessaire de les réentraîner.
+Le notebook utilise Python, pandas, NumPy, SciPy, PyTorch, PyArrow, requests, Matplotlib et huggingface_hub. La plateforme installe FastAPI et Uvicorn lors de son lancement.
 
-Bibliothèques utilisées : Python, NumPy, pandas, SciPy, PyArrow, PyTorch, Matplotlib, requests, huggingface_hub, FastAPI et Uvicorn.
+## 3. Étape 1 — Prétraitement et entraînement
 
-## 4. Étape 1 : exécuter le notebook
+1. Dans Colab, choisir **Fichier → Importer le notebook**, puis ouvrir `entrainement_CDR.ipynb` depuis le dossier décompressé.
+2. Activer le GPU. Dans une cellule au début du notebook, vérifier que le répertoire courant est `/content` :
 
-1. Télécharger `cdr.ipynb` et `plateforme.zip` depuis le dépôt.
-2. Ouvrir Google Colab et importer `cdr.ipynb` avec **Fichier → Importer le notebook**.
-3. Dans **Exécution → Modifier le type d'exécution**, sélectionner un GPU pour l'entraînement.
-4. Vérifier les paramètres de la première cellule :
+   ```python
+   %cd /content
+   ```
+
+3. Utiliser les paramètres suivants dans la première cellule de configuration :
 
    ```python
    SYNTHETIC = False
@@ -100,115 +46,167 @@ Bibliothèques utilisées : Python, NumPy, pandas, SciPy, PyArrow, PyTorch, Matp
    SEED, K_CORE, POS_THRESHOLD = 42, 5, 4.0
    ```
 
-   Le mode synthétique est réservé aux tests rapides du code. Les résultats scientifiques reposent sur les données Amazon réelles.
+   Le mode synthétique est réservé au dépannage et ne reproduit pas les résultats de notre article. `USE_DRIVE = False` permet de travailler sans monter Google Drive.
 
-5. Exécuter les cellules dans l'ordre jusqu'à la fin de l'étape 5 (EMCDR), puis le diagnostic MSE. Le notebook effectue le téléchargement des fichiers de notes si nécessaire, le prétraitement, le découpage, l'entraînement, le réglage sur validation et l'export des résultats.
-6. L'étape 5 crée `sauvegarde_resultats.zip`. Le télécharger depuis le panneau **Fichiers** de Colab (menu du fichier → Télécharger), ou exécuter :
+4. Exécuter les cellules de l'étape 1 jusqu'à l'étape 5 (EMCDR), puis la cellule **MSE des mappings sur les users train**. Conserver `RUN_TEST = False` dans l'étape 3 : l'évaluation finale est traitée séparément dans le second notebook.
+
+   Le notebook télécharge automatiquement les données de notes **Books** et **Movies_and_TV** depuis [Amazon Reviews 2023](https://amazon-reviews-2023.github.io/) (avec repli sur Hugging Face), construit les matrices et le découpage, entraîne les modèles sur le train et sélectionne les configurations sur la validation.
+
+   Ne pas exécuter la cellule de lancement de la plateforme avant d'avoir téléversé `plateforme.zip`. Le montage de Google Drive à la fin du notebook n'est pas nécessaire pour cette procédure.
+
+5. À la fin de l'étape 5, le message suivant s'affiche :
+
+   ```text
+   Archive créée : sauvegarde_resultats.zip
+   ```
+
+   Télécharger cette archive sur l'ordinateur depuis le panneau **Fichiers** de Colab ou avec une nouvelle cellule :
 
    ```python
    from google.colab import files
-   files.download("sauvegarde_resultats.zip")
+   files.download("/content/sauvegarde_resultats.zip")
    ```
 
-L'archive contient le contenu du cache `amazon_maxNone_k5_t4.0_s42` : matrices, identifiants, découpage, modèles et résultats. Elle ne contient pas le code de la plateforme. Conserver également `plateforme.zip`.
+   **Conserver cette sauvegarde.** Elle contient notamment les matrices, les identifiants, le découpage, les deux checkpoints et les résultats exportés. Elle est nécessaire pour l'évaluation et la démonstration dans une nouvelle session, mais elle n'est pas à publier sur GitHub.
 
-> Le notebook fourni est configuré avec `RUN_TEST = False`. Les résultats enregistrés concernent la validation ; aucune performance de test finale n'est présentée dans cette version.
+### Contrôles attendus
 
-## 5. Étape 2 : lancer la plateforme dans Google Colab
+| Données après prétraitement | Books | Movies_and_TV |
+|---|---:|---:|
+| Utilisateurs communs | 46 885 | 46 885 |
+| Items | 57 312 | 45 826 |
+| Interactions positives (notes ≥ 4) | 620 257 | 738 888 |
 
-Si les modèles ont déjà été entraînés et que les deux archives sont disponibles, cette étape peut être exécutée dans un nouveau notebook Colab **sans relancer l'entraînement**.
+Le split par utilisateurs est de 32 819 en train, 4 688 en validation et 9 378 en test. Le catalogue d'évaluation comprend 45 794 films connus dans le train. Les films des utilisateurs froids sont masqués à l'inférence ; seuls leurs livres servent à construire leur profil.
 
-### A. Importer les deux archives
+## 4. Étape 2 — Reproduire les métriques de validation et de test
 
-Dans le panneau **Fichiers** de Colab, téléverser les fichiers suivants dans `/content` :
+Cette étape réutilise les poids issus de l'étape 1. **Aucun réentraînement des modèles n'est nécessaire.**
 
-- `plateforme.zip` : application web.
-- `sauvegarde_resultats.zip` : données traitées, modèles et métriques exportés à l'étape 1.
+1. Ouvrir `evaluation_metriques_CDR.ipynb` dans Colab en activant un GPU.
+2. Dans une nouvelle session, téléverser `sauvegarde_resultats.zip` dans le panneau **Fichiers**, à la racine `/content`. Si le dossier de données de l'étape 1 est déjà présent dans cette session, le notebook peut le réutiliser.
+3. Vérifier dans la première cellule que les chemins sont les suivants :
 
-Dans une cellule, préparer le dossier attendu par la plateforme :
+   ```python
+   ROOT = Path('/content')
+   TAG = 'amazon_maxNone_k5_t4.0_s42'
+   D = ROOT / 'cdr_data' / TAG
+   OUT = D / 'resultats'
+   ```
 
-```python
-%cd /content
-!mkdir -p cdr_data/amazon_maxNone_k5_t4.0_s42
-!unzip -o -q sauvegarde_resultats.zip -d cdr_data/amazon_maxNone_k5_t4.0_s42
-```
+   Ne pas ajouter un second dossier `cdr_data` ni modifier ROOT vers Google Drive. Le fichier ZIP doit porter exactement le nom `sauvegarde_resultats.zip`. Le notebook extrait lui-même les fichiers nécessaires si le cache n'existe pas.
 
-**Autre cas :** si le projet complet est déjà extrait ou que `cdr_data/` est présent dans la session du notebook d'entraînement, cette extraction n'est pas nécessaire. Il suffit de se placer dans le dossier contenant à la fois `cdr_data/` et `plateforme.zip`.
+4. Exécuter les cellules dans l'ordre jusqu'à la validation. Le notebook affiche les six métriques (Recall, NDCG et HR à K = 10 et 20), puis un contrôle avec les scores de référence.
 
-Vérifier que le cache contient bien `split.npz`, `R_books.npz`, `R_movies.npz` et les deux checkpoints dans `resultats/`.
+5. Pour reproduire le test final, uniquement si le contrôle validation affiche **Contrôle : OK**, passer à la section **Test final** et remplacer :
 
-### B. Exécuter le fichier de lancement
+   ```python
+   RUN_FINAL_TEST = False
+   ```
 
-Le fichier `LANCER_DANS_COLAB.py` est inclus dans `plateforme.zip`. Son contenu est une cellule Colab (elle contient des commandes `!`, propres à IPython).
+   par :
 
-Pour afficher le contenu de cette cellule :
+   ```python
+   RUN_FINAL_TEST = True
+   ```
 
-```python
-from zipfile import ZipFile
-with ZipFile("plateforme.zip") as z:
-    print(z.read("LANCER_DANS_COLAB.py").decode("utf-8"))
-```
+   Exécuter cette cellule, puis la dernière cellule d'export. Elle calcule aussi le test de Wilcoxon apparié sur NDCG@20 avec correction de Holm.
 
-Copier le contenu affiché dans une nouvelle cellule Colab et l'exécuter. Le script :
+   > Si le contrôle validation signale un écart, ne pas lancer le test ni désactiver l'assertion : vérifier la configuration, les checkpoints et l'environnement logiciel. Les références sont celles de notre exécution ; un nouvel entraînement peut produire de légères différences selon le GPU ou la version de PyTorch.
 
-1. Extrait `plateforme.zip` dans le dossier `app/`.
-2. Installe FastAPI et Uvicorn.
-3. Recherche le cache Amazon contenant le fichier `split.npz`.
-4. Génère `titres.json` si nécessaire, en récupérant les titres et images des produits depuis les métadonnées Amazon.
-5. Démarre le serveur Uvicorn sur le port 8000 et affiche un lien Colab.
+6. Télécharger `cdr_metriques_completes.zip` (proposé par la dernière cellule). Après exécution complète du test, il contient :
 
-**Cliquer sur le lien affiché pour ouvrir l'application.** Le premier lancement peut être long à cause de la récupération des métadonnées. Les métadonnées servent à l'affichage des titres et des images, pas à l'entraînement des modèles.
+   - `val_metriques.csv` : métriques de validation ;
+   - `audit_validation.csv` : contrôle de reproduction ;
+   - `test_metriques.csv` : métriques du test ;
+   - `test_wilcoxon_holm.csv` : tests statistiques ;
+   - `manifest.json` : paramètres et informations d'exécution.
 
-La plateforme reste accessible tant que la session Colab et le serveur restent actifs. En cas de réinitialisation du runtime, réimporter les archives et relancer la cellule. Si possible, conserver aussi `titres.json` dans le dossier du cache pour éviter une nouvelle récupération.
+Le ZIP de métriques est distinct de la sauvegarde des modèles. Il contient les tableaux agrégés, pas les checkpoints nécessaires à la plateforme.
 
-## 6. Utilisation de l'application web
+## 5. Étape 3 — Lancer l'application web
 
-1. Rechercher un ou plusieurs livres appréciés et les ajouter à l'étagère virtuelle, ou sélectionner un lecteur de validation.
-2. Choisir de recevoir **10 ou 20 films**.
-3. Cliquer sur **Recommander des films**.
-4. Comparer côte à côte les listes CMF, EMCDR (MLP avec affinage BPR), kNN et Popularité.
-5. Cliquer sur **Afficher les résultats exportés** pour consulter les métriques issues des CSV du notebook.
+### Option A : dans la session du notebook d'entraînement
 
-Pour un lecteur de validation, le badge « Vu » indique qu'un film recommandé appartient aux interactions positives observées et réservées à l'évaluation. L'absence de badge ne signifie pas que le film est détesté. Le profil manuel ne dispose pas de vérité terrain, donc ses recommandations ne constituent pas une mesure de performance.
+Si les données traitées et les checkpoints sont toujours dans Colab, téléverser simplement `plateforme.zip` dans `/content`, puis exécuter la cellule de lancement située à la fin de `entrainement_CDR.ipynb` (elle commence par `!unzip -o -q plateforme.zip -d app`). Cliquer sur le lien affiché. Le lancement ne réentraîne pas les modèles.
 
-## 7. Résultats expérimentaux
+### Option B : dans un nouveau notebook Colab
 
-Les valeurs ci-dessous sont les NDCG@20 de validation enregistrés dans les sorties du notebook fourni (une seule graine, résultats arrondis).
+Cette option permet de démontrer l'application sans relancer l'entraînement.
 
-| Méthode | NDCG@20 |
-| :--- | ---: |
-| Popularité | 0,0289 |
-| kNN corrigé final | 0,0347 |
-| CMF | 0,0345 |
-| EMCDR linéaire | 0,0322 |
-| EMCDR MLP | 0,0323 |
-| EMCDR MLP + BPR | 0,0323 |
+1. Créer un nouveau notebook Colab (CPU suffisant pour l'application).
+2. Téléverser dans le panneau **Fichiers** les deux archives :
+   - `plateforme.zip`, récupérée sur GitHub ;
+   - `sauvegarde_resultats.zip`, générée et téléchargée à l'étape 1.
+3. Exécuter cette cellule pour reconstruire le dossier attendu :
 
-Les deux meilleures valeurs sont très proches ; la comparaison doit être confirmée par une évaluation finale sur test et des répétitions. Le tableau de la plateforme affiche les CSV disponibles : la grille kNN exportée contient les configurations intermédiaires, tandis que le meilleur kNN final apparaît dans les sorties du notebook. Les résultats non mesurés ne sont pas remplacés par des valeurs fictives.
+   ```python
+   %cd /content
+   !mkdir -p cdr_data/amazon_maxNone_k5_t4.0_s42
+   !unzip -o -q sauvegarde_resultats.zip -d cdr_data/amazon_maxNone_k5_t4.0_s42
+   ```
 
-## 8. Publication et reproductibilité
+4. Afficher le script de lancement inclus dans `plateforme.zip` :
 
-Pour un dépôt GitHub léger, versionner `README.md`, `cdr.ipynb`, `plateforme.zip` (ou ses sources extraites) et `rapportRS.pdf` si sa diffusion est autorisée. Les tableaux agrégés et figures sans identifiants individuels peuvent être copiés dans un dossier `resultats/`.
+   ```python
+   from zipfile import ZipFile
+   with ZipFile("/content/plateforme.zip") as z:
+       print(z.read("LANCER_DANS_COLAB.py").decode("utf-8"))
+   ```
 
+5. Copier **tout le code affiché** dans une nouvelle cellule Colab et l'exécuter. Il extrait l'application, installe FastAPI et Uvicorn, récupère les titres et couvertures si nécessaire, puis démarre le serveur.
+6. Cliquer sur le lien de la plateforme affiché par Colab.
 
+Le premier lancement peut prendre du temps : le script `titres.py` parcourt les métadonnées Amazon en flux pour retrouver les titres et images des livres et films. Les métadonnées servent uniquement à l'affichage. La plateforme fonctionne tant que la session Colab reste active. Le fichier `titres.json` peut être conservé dans le cache pour éviter une nouvelle récupération.
 
-Exemple de contenu pour un fichier `.gitignore` :
+### Utiliser l'interface
 
-```gitignore
-cdr_data/
-sauvegarde_resultats.zip
-projet_cdr.zip
-app/
-.ipynb_checkpoints/
-__pycache__/
-.venv/
-*.pt
-```
+- Choisir des livres appréciés et les ajouter à l'étagère virtuelle, ou sélectionner un lecteur de validation.
+- Choisir 10 ou 20 recommandations et cliquer sur **Recommander des films**.
+- Comparer les listes produites par CMF, EMCDR (MLP+BPR), kNN final et Popularité.
+- Afficher les résultats exportés par le notebook.
 
-## 9. Références
+Pour un lecteur de validation, le badge **« Vu »** indique un film réellement aimé, retrouvé dans les recommandations. Pour un profil manuel, la vérité terrain n'est pas disponible ; l'absence de badge ne représente donc pas une erreur.
 
-- [Amazon Reviews 2023 — McAuley Lab](https://amazon-reviews-2023.github.io/)
+## 6. Résultats expérimentaux de référence
+
+Les modèles ont été évalués sur le catalogue complet de films classables (full ranking), sans échantillonnage des candidats lors de l'évaluation. Les résultats ci-dessous proviennent de notre exécution avec la graine 42 ; ils sont arrondis à quatre décimales.
+
+| Méthode | NDCG@20 validation | NDCG@20 test | Recall@20 test | HR@20 test |
+|---|---:|---:|---:|---:|
+| Popularité | 0,0289 | 0,0289 | 0,0292 | 0,1736 |
+| kNN final | **0,0347** | 0,0333 | 0,0323 | 0,2260 |
+| CMF | 0,0345 | **0,0341** | **0,0337** | **0,2388** |
+| EMCDR linéaire | 0,0322 | 0,0329 | 0,0319 | 0,2290 |
+| EMCDR MLP | 0,0323 | 0,0328 | 0,0319 | 0,2252 |
+| EMCDR MLP+BPR | 0,0323 | 0,0328 | 0,0319 | 0,2252 |
+
+CMF obtient le meilleur NDCG@20 au test (+17,8 % par rapport à Popularité). L'analyse Wilcoxon avec correction de Holm confirme les différences significatives de CMF et des deux mappings EMCDR par rapport à Popularité, mais ne permet pas de départager CMF et EMCDR au seuil de 5 %. Les résultats portent sur une seule graine d'entraînement.
+
+### Diagnostic MSE du mapping EMCDR (train)
+
+| Prédiction du facteur Films | MSE |
+|---|---:|
+| Vecteur moyen | 0,05157 |
+| EMCDR linéaire | 0,04983 |
+| EMCDR MLP | 0,04849 |
+| EMCDR MLP+BPR | 0,04849 |
+
+La MSE mesure l'écart entre les facteurs Films prédits par le mapping et les facteurs Films appris, et non une erreur de prédiction des notes. Les résultats détaillés à K = 10 et 20 peuvent être reproduits avec le notebook d'évaluation.
+
+## 7. Dépannage rapide
+
+| Problème | Solution |
+|---|---|
+| `FileNotFoundError: Archive attendue absente` | Vérifier que `sauvegarde_resultats.zip` est bien dans `/content`, avec ce nom exact. |
+| `CUDA` indisponible | Activer un GPU Colab avant l'entraînement et l'évaluation. |
+| `StopIteration` lors du lancement du site | Vérifier que l'archive de sauvegarde a été extraite dans `/content/cdr_data/amazon_maxNone_k5_t4.0_s42/` et contient `split.npz`. |
+| Mémoire GPU insuffisante | Réduire `EVAL_BATCH` si nécessaire pour le classement, sans modifier le protocole ni le catalogue. |
+| Session Colab réinitialisée | Réimporter le ZIP de sauvegarde précédemment téléchargé et le réutiliser, plutôt que de refaire tout l'entraînement. |
+
+## 8. Références
+
 - Singh, A. P. et Gordon, G. J. (2008). *Relational Learning via Collective Matrix Factorization*. KDD. [DOI](https://doi.org/10.1145/1401890.1401969)
-- Man, T. et al. (2017). *Cross-Domain Recommendation: An Embedding and Mapping Approach*. IJCAI. [Article](https://www.ijcai.org/proceedings/2017/343)
+- Man, T., Shen, H., Jin, X. et Cheng, X. (2017). *Cross-Domain Recommendation: An Embedding and Mapping Approach*. IJCAI. [Article](https://www.ijcai.org/proceedings/2017/343)
+- Ben Jaafar, C., M’rhar, K. et Qassimi, S. (2024). *Knowledge Transfer for Cross-Domain Book Recommender System*. ICDTA, pp. 274–283. [DOI](https://doi.org/10.1007/978-3-031-68675-7_27)
 - Rendle, S. et al. (2009). *BPR: Bayesian Personalized Ranking from Implicit Feedback*. UAI. [Article](https://proceedings.mlr.press/r7/rendle09a.html)
-
